@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>SantéPlus — Présentation de l'implémentation complète</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm 17mm 15mm; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: "Segoe UI", Arial, sans-serif; color:#18324d; font-size:11.5pt; line-height:1.55; }
+  h1 { font-size:30pt; line-height:1.15; margin:0 0 10px; color:#144a9e; }
+  h2 { font-size:19pt; color:#144a9e; margin:0 0 12px; border-bottom:3px solid #2f7de1; padding-bottom:6px; }
+  h3 { font-size:13.5pt; color:#1d5bb5; margin:18px 0 6px; }
+  p { margin:0 0 9px; }
+  ul, ol { margin:4px 0 12px 20px; padding:0; }
+  li { margin-bottom:4px; }
+  code, .mono { font-family: Consolas, monospace; background:#eef4fc; padding:1px 5px; border-radius:4px; font-size:10pt; }
+  .page { page-break-after: always; }
+  .page:last-child { page-break-after: auto; }
+  .cover { min-height: 235mm; display:flex; flex-direction:column; justify-content:center; }
+  .cover .cross { width:64px;height:64px;border-radius:18px;background:#144a9e;color:#fff;font-size:42pt;line-height:64px;text-align:center;margin-bottom:22px; box-shadow:0 10px 24px rgba(20,74,158,.25);}
+  .cover h1 { font-size:40pt; }
+  .cover .sub { font-size:16pt; color:#33526e; max-width:150mm; }
+  .badge { display:inline-block; background:#e8f2fd; color:#144a9e; border:1px solid #b9d4f5; border-radius:999px; padding:5px 12px; font-size:10pt; font-weight:700; margin-right:6px; }
+  .meta { margin-top:34px; color:#5a7186; font-size:10.5pt; }
+  .callout { border-left:5px solid #2f7de1; background:#f2f7fe; padding:12px 15px; border-radius:0 10px 10px 0; margin:14px 0; }
+  .warn { border-left-color:#e8960c; background:#fff7e8; }
+  .ok { border-left-color:#1da06b; background:#edf9f3; }
+  table { width:100%; border-collapse:collapse; margin:10px 0 16px; font-size:10.2pt; }
+  th { background:#144a9e; color:#fff; text-align:left; padding:7px 8px; }
+  td { border-bottom:1px solid #d7e4f2; padding:6px 8px; vertical-align:top; }
+  tr:nth-child(even) td { background:#f6faff; }
+  .arch { display:flex; flex-direction:column; gap:10px; margin:14px 0; }
+  .row { display:flex; gap:10px; align-items:stretch; }
+  .box { flex:1; border:2px solid #2f7de1; border-radius:12px; padding:9px 10px; text-align:center; background:#f2f7fe; }
+  .box b { display:block; color:#144a9e; font-size:11pt; }
+  .box span { font-size:9.5pt; color:#4d657d; }
+  .box.green { border-color:#1da06b; background:#edf9f3; } .box.green b{color:#137a4f;}
+  .box.orange { border-color:#e8960c; background:#fff7e8; } .box.orange b{color:#9a6200;}
+  .box.purple { border-color:#7b5cd6; background:#f3efff; } .box.purple b{color:#5a3fb0;}
+  .arrow { text-align:center; color:#144a9e; font-size:16pt; line-height:1; }
+  .small { font-size:9.5pt; color:#5a7186; }
+  .kpi { display:flex; gap:10px; margin:12px 0; }
+  .kpi div { flex:1; border:1px solid #cfe0f3; border-radius:12px; padding:10px; text-align:center; }
+  .kpi b { display:block; font-size:20pt; color:#144a9e; }
+  .toc li { font-size:12pt; margin-bottom:7px; }
+  .footer-note { color:#7a8ea3; font-size:9pt; border-top:1px solid #d7e4f2; padding-top:6px; margin-top:16px; }
+</style>
+</head>
+<body>
+
+<!-- PAGE 1 -->
+<section class="page cover">
+  <div class="cross">+</div>
+  <div class="badge">TP Architecture de microservices</div>
+  <h1>SantéPlus</h1>
+  <p class="sub"><strong>Présentation de l'implémentation complète</strong><br>Gestion des patients, des praticiens, des créneaux et des rendez-vous médicaux.</p>
+  <div class="kpi">
+    <div><b>7</b>services Java</div>
+    <div><b>1</b>interface Angular</div>
+    <div><b>1</b>file RabbitMQ</div>
+    <div><b>8</b>ports locaux</div>
+  </div>
+  <p class="meta">Projet pédagogique — données fictives uniquement.<br>Technologies : Java 17 · Spring Boot 3.4.5 · Spring Cloud 2024.0.1 · Angular 19 · RabbitMQ 3 · H2 · Docker Desktop · Maven · Node.js</p>
+</section>
+
+<!-- PAGE 2 SOMMAIRE + OBJECTIF -->
+<section class="page">
+  <h2>Sommaire</h2>
+  <ol class="toc">
+    <li>Objectif et vue d'ensemble</li>
+    <li>Architecture générale</li>
+    <li>Les 7 services Java et leurs ports</li>
+    <li>Découverte Eureka et passerelle API</li>
+    <li>Interface Angular</li>
+    <li>Services métier et API REST</li>
+    <li>Modèle de données H2</li>
+    <li>Flux complet d'une réservation</li>
+    <li>Notifications asynchrones avec RabbitMQ</li>
+    <li>Service composite et tableau de bord</li>
+    <li>Démarrage en un clic</li>
+    <li>Erreurs corrigées pendant le développement</li>
+    <li>Limites avant une version de production</li>
+    <li>Conclusion</li>
+  </ol>
+  <div class="callout">
+    <strong>Objectif du projet :</strong> construire une application médicale découpée en microservices indépendants.
+    Chaque service possède sa propre responsabilité, sa propre base de données H2 et peut être clarifié, testé ou remplacé séparément.
+  </div>
+  <h3>Ce que l'utilisateur peut faire</h3>
+  <ul>
+    <li>voir et créer des dossiers patients ;</li>
+    <li>voir et créer des praticiens (médecins) ;</li>
+    <li>créer des créneaux de consultation ;</li>
+    <li>réserver et annuler un rendez-vous ;</li>
+    <li>consulter les compteurs et les rendez-vous récents sur le tableau de bord ;</li>
+    <li>suivre la notification produite après une réservation dans les journaux et dans RabbitMQ.</li>
+  </ul>
+</section>
+
+<!-- PAGE 3 ARCHITECTURE -->
+<section class="page">
+  <h2>2. Architecture générale</h2>
+  <p>L'interface ne parle qu'à la passerelle. La passerelle trouve chaque service grâce à Eureka. Les services métier communiquent entre eux en REST, et les notifications passent par RabbitMQ.</p>
+  <div class="arch">
+    <div class="row"><div class="box"><b>Frontend Angular</b><span>http://localhost:4200<br>6 écrans : Tableau de bord, Patients, Praticiens, Créneaux, Rendez-vous, Notifications</span></div></div>
+    <div class="arrow">↓ proxy Angular <span class="mono">/api → http://localhost:8080</span></div>
+    <div class="row"><div class="box orange"><b>API Gateway</b><span>port 8080<br>point d'entrée unique + routage</span></div><div class="box purple"><b>Eureka Server</b><span>port 8761<br>annuaire des services</span></div></div>
+    <div class="arrow">↓ découverte des services (lb://)</div>
+    <div class="row">
+      <div class="box"><b>Patients</b><span>8081</span></div>
+      <div class="box"><b>Praticiens</b><span>8082</span></div>
+      <div class="box"><b>Rendez-vous</b><span>8083</span></div>
+      <div class="box"><b>Composite</b><span>8085</span></div>
+    </div>
+    <div class="row">
+      <div class="box green"><b>Notifications</b><span>8084 — consomme RabbitMQ</span></div>
+      <div class="box green"><b>RabbitMQ</b><span>5672 (messages) · 15672 (console web)<br>file durable <span class="mono">santeplus.notifications</span></span></div>
+    </div>
+  </div>
+  <div class="callout ok"><strong>Principe clé :</strong> le navigateur n'appelle jamais un service métier directement. Tout passe par <span class="mono">/api</span>, puis par la passerelle (8080).</div>
+  <p class="small">Sur ce PC, on utilise <span class="mono">http://127.0.0.1:15672</span> pour RabbitMQ et non <span class="mono">localhost</span> : Docker n'écoute que sur IPv4 alors que <span class="mono">localhost</span> peut pointer vers IPv6 (::1).</p>
+</section>
+
+<!-- PAGE 4 SERVICES -->
+<section class="page">
+  <h2>3. Les 7 services Java</h2>
+  <table>
+    <tr><th>Module</th><th>Port</th><th>Responsabilité</th></tr>
+    <tr><td><span class="mono">eureka-server</span></td><td>8761</td><td>Annuaire. Chaque service s'y enregistre au démarrage et envoie un « battement » régulier.</td></tr>
+    <tr><td><span class="mono">api-gateway</span></td><td>8080</td><td>Point d'entrée unique. Route <span class="mono">/api/...</span> vers le bon service avec équilibrage de charge (<span class="mono">lb://</span>).</td></tr>
+    <tr><td><span class="mono">patients-service</span></td><td>8081</td><td>Dossiers patients : liste, détail, création.</td></tr>
+    <tr><td><span class="mono">praticiens-service</span></td><td>8082</td><td>Praticiens et leurs créneaux de consultation.</td></tr>
+    <tr><td><span class="mono">rendezvous-service</span></td><td>8083</td><td>Réservations et annulations. Vérifie le patient et le créneau, empêche les doubles réservations, publie les événements.</td></tr>
+    <tr><td><span class="mono">notifications-service</span></td><td>8084</td><td>Écoute RabbitMQ et affiche la notification simulée dans son journal.</td></tr>
+    <tr><td><span class="mono">composite-service</span></td><td>8085</td><td>Agrège patient + rendez-vous + praticiens en un seul appel <span class="mono">GET /dashboard/{patientId}</span>.</td></tr>
+  </table>
+  <h3>-stack technique</h3>
+  <ul>
+    <li><strong>Parent Maven :</strong> Spring Boot <span class="mono">3.4.5</span>, Spring Cloud <span class="mono">2024.0.1</span>, Java 17.</li>
+    <li><strong>Web :</strong> Spring Web MVC pour les services métier, mode réactif pour la passerelle.</li>
+    <li><strong>Données :</strong> Spring Data JPA + base H2 en fichier, un fichier par service métier dans <span class="mono">data/</span>.</li>
+    <li><strong>Messages :</strong> Spring AMQP (RabbitMQ) avec convertisseur JSON des deux côtés.</li>
+    <li><strong>Frontend :</strong> Angular 19, composant unique <span class="mono">frontend/src/main.ts</span>, <span class="mono">HttpClient</span>, <span class="mono">FormsModule</span>.</li>
+  </ul>
+</section>
+
+<!-- PAGE 5 GATEWAY -->
+<section class="page">
+  <h2>4. Eureka et passerelle API</h2>
+  <h3>4.1 Eureka (8761)</h3>
+  <p>Au démarrage, chaque service s'enregistre auprès d'Eureka avec son nom (<span class="mono">patients-service</span>, <span class="mono">praticiens-service</span>…) et son port. Eureka garde cette liste à jour.</p>
+  <div class="callout warn"><strong>Point important appris pendant le projet :</strong> un port ouvert ne suffit pas. Il faut attendre qu'Eureka ait fini d'enregistrer les services, sinon la passerelle répond <strong>HTTP 503</strong> (« Service Unavailable »). Le script de démarrage attend donc maintenant que <span class="mono">http://localhost:8080/api/patients</span> réponde avant d'ouvrir le navigateur.</div>
+  <h3>4.2 Routage de la passerelle (8080)</h3>
+  <table>
+    <tr><th>Chemin public</th><th>Service cible</th><th>Règle</th></tr>
+    <tr><td><span class="mono">/api/patients/**</span></td><td><span class="mono">lb://patients-service</span></td><td>StripPrefix=1</td></tr>
+    <tr><td><span class="mono">/api/praticiens/**</span></td><td><span class="mono">lb://praticiens-service</span></td><td>StripPrefix=1 (inclut <span class="mono">/creneaux</span>)</td></tr>
+    <tr><td><span class="mono">/api/rendez-vous/**</span></td><td><span class="mono">lb://rendezvous-service</span></td><td>StripPrefix=1</td></tr>
+    <tr><td><span class="mono">/api/dashboard/**</span></td><td><span class="mono">lb://composite-service</span></td><td>StripPrefix=1</td></tr>
+  </table>
+  <p>La découverte automatique est activée (<span class="mono">discovery.locator.enabled=true</span>). La passerelle ne connaît donc pas les adresses en dur : elle demande à Eureka.</p>
+</section>
+
+<!-- PAGE 6 FRONTEND -->
+<section class="page">
+  <h2>5. Interface Angular (4200)</h2>
+  <h3>5.1 Connexion au backend</h3>
+  <p>Le frontend fait tous ses appels en relatif (<span class="mono">/api/patients</span>, <span class="mono">/api/praticiens</span>…). Le proxy de développement Angular transmet ces appels à la passerelle :</p>
+  <p><span class="mono">frontend/proxy.conf.json → { "/api": { "target": "http://localhost:8080" } }</span></p>
+  <h3>5.2 Les 6 écrans</h3>
+  <table>
+    <tr><th>Écran</th><th>Contenu</th><th>API utilisée</th></tr>
+    <tr><td>Tableau de bord</td><td>4 compteurs, accès rapides, 5 rendez-vous récents</td><td>GET patients, praticiens, creneaux, rendez-vous</td></tr>
+    <tr><td>Patients</td><td>Liste + recherche + formulaire de création</td><td>GET / POST <span class="mono">/api/patients</span></td></tr>
+    <tr><td>Praticiens</td><td>Liste + recherche + formulaire</td><td>GET / POST <span class="mono">/api/praticiens</span></td></tr>
+    <tr><td>Créneaux</td><td>Liste + formulaire (date, heure, praticien)</td><td>GET / POST <span class="mono">/api/praticiens/creneaux</span></td></tr>
+    <tr><td>Rendez-vous</td><td>Liste, réservation, annulation</td><td>GET / POST <span class="mono">/api/rendez-vous</span>, POST <span class="mono">/{id}/annuler</span></td></tr>
+    <tr><td>Notifications</td><td>Information sur la file et le service consommateur</td><td>— (pas d'API d'historique pour l'instant)</td></tr>
+  </table>
+  <h3>5.3 Comportements utiles</h3>
+  <ul>
+    <li>Recherche instantanée dans toutes les listes.</li>
+    <li>La liste des créneaux réservables exclut les créneaux déjà confirmés.</li>
+    <li>Bandeau d'erreur lisible (« Connexion au service impossible ») avec bouton Réessayer.</li>
+    <li>Message de succès après chaque création, puis rechargement automatique des listes.</li>
+  </ul>
+  <div class="callout"><strong>Note :</strong> le bloc « État des services » (API Gateway 8080 / Eureka 8761) a été retiré de la barre latérale à la demande de l'utilisateur. La carte Administrateur reste en bas.</div>
+</section>
+
+<!-- PAGE 7 API METIER -->
+<section class="page">
+  <h2>6. Services métier et API REST</h2>
+  <h3>6.1 Patients (8081)</h3>
+  <p><span class="mono">GET /patients</span> · <span class="mono">GET /patients/{id}</span> (404 si absent) · <span class="mono">POST /patients</span></p>
+  <p>Champs : <span class="mono">id, nom, prenom, dateNaissance, telephone, courriel, actif</span>.</p>
+  <h3>6.2 Praticiens et créneaux (8082)</h3>
+  <p>Praticiens : <span class="mono">GET</span>, <span class="mono">GET /{id}</span>, <span class="mono">POST</span>, <span class="mono">PUT /{id}</span> — champs <span class="mono">nom, prenom, specialite, site</span>.</p>
+  <p>Créneaux : <span class="mono">GET /creneaux</span>, <span class="mono">GET /creneaux/{id}</span>, <span class="mono">POST /creneaux</span> — champs <span class="mono">date, heure, praticienId</span>.</p>
+  <h3>6.3 Rendez-vous (8083)</h3>
+  <table>
+    <tr><th>Méthode</th><th>Chemin (via passerelle)</th><th>Rôle</th></tr>
+    <tr><td>GET</td><td><span class="mono">/api/rendez-vous</span></td><td>Liste complète</td></tr>
+    <tr><td>GET</td><td><span class="mono">/api/rendez-vous/patient/{id}</span></td><td>Rendez-vous d'un patient</td></tr>
+    <tr><td>POST</td><td><span class="mono">/api/rendez-vous</span></td><td>Réserver : corps <span class="mono">{"patientId":1,"creneauId":1}</span> → 201</td></tr>
+    <tr><td>POST</td><td><span class="mono">/api/rendez-vous/{id}/annuler</span></td><td>Annuler et libérer le créneau</td></tr>
+  </table>
+  <h3>6.4 Composite (8085)</h3>
+  <p><span class="mono">GET /api/dashboard/{patientId}</span> renvoie en un seul appel : le patient, ses rendez-vous et la liste des praticiens.</p>
+</section>
+
+<!-- PAGE 8 DONNEES -->
+<section class="page">
+  <h2>7. Modèle de données H2</h2>
+  <p>Chaque service métier possède sa base H2 en fichier dans le dossier <span class="mono">data/</span> à la racine du projet. C'est pour cette raison que le script lance les jars depuis ce dossier : le chemin <span class="mono">./data</span> est relatif.</p>
+  <table>
+    <tr><th>Entité</th><th>Service</th><th>Champs principaux</th></tr>
+    <tr><td>Patient</td><td>patients</td><td>nom, prenom, dateNaissance, telephone, courriel, actif (défaut true)</td></tr>
+    <tr><td>Praticien</td><td>praticiens</td><td>nom, prenom, specialite, site</td></tr>
+    <tr><td>Creneau</td><td>praticiens</td><td>date (LocalDate), heure (LocalTime), praticienId</td></tr>
+    <tr><td>RendezVous</td><td>rendez-vous</td><td>patientId, creneauId, <b>creneauActifId (unique)</b>, statut, dateCreation</td></tr>
+  </table>
+  <div class="callout ok">
+    <strong>Règle anti-double-réservation :</strong> le champ <span class="mono">creneauActifId</span> est unique en base.
+    Quand un rendez-vous est confirmé, il contient l'id du créneau. S'il est annulé, il repasse à <span class="mono">null</span> : le créneau est libéré, mais l'historique est conservé.
+    Une collision d'insertion renvoie <strong>HTTP 409 Conflict</strong>.
+  </div>
+  <h3>Contrôles avant réservation</h3>
+  <ol>
+    <li><span class="mono">patientId</span> et <span class="mono">creneauId</span> obligatoires, sinon HTTP 400.</li>
+    <li>Le patient doit exister et être actif, sinon HTTP 400.</li>
+    <li>Le créneau doit exister, sinon HTTP 400.</li>
+    <li>Enregistrement, puis publication de l'événement dans RabbitMQ.</li>
+  </ol>
+</section>
+
+<!-- PAGE 9 FLUX -->
+<section class="page">
+  <h2>8. Flux complet d'une réservation</h2>
+  <div class="arch">
+    <div class="row"><div class="box"><b>1. Utilisateur</b><span>Angular 4200 — formulaire Rendez-vous</span></div></div>
+    <div class="arrow">↓ POST /api/rendez-vous {"patientId":1,"creneauId":1}</div>
+    <div class="row"><div class="box orange"><b>2. Passerelle 8080</b><span>route /api/rendez-vous/** → rendezvous-service</span></div></div>
+    <div class="arrow">↓ vérifications REST</div>
+    <div class="row"><div class="box"><b>3a. Patients 8081</b><span>GET /patients/1 → actif ?</span></div><div class="box"><b>3b. Praticiens 8082</b><span>GET /praticiens/creneaux/1 → existe ?</span></div></div>
+    <div class="arrow">↓ enregistrement H2 (creneauActifId unique)</div>
+    <div class="row"><div class="box"><b>4. Rendez-vous 8083</b><span>statut = CONFIRME → HTTP 201</span></div><div class="box green"><b>5. RabbitMQ</b><span>file santeplus.notifications<br>événement RendezVousConfirme (JSON)</span></div></div>
+    <div class="arrow">↓ consommation asynchrone</div>
+    <div class="row"><div class="box purple"><b>6. Notifications 8084</b><span>« === NOTIFICATION SIMULÉE === »<br>dans journaux/notifications-service.log</span></div></div>
+  </div>
+  <p><strong>Exemple de notification produite :</strong></p>
+  <p><span class="mono">Type : RendezVousConfirme | Patient : 1 | Rendez-vous : 1</span></p>
+  <p class="small">L'annulation suit le même chemin avec l'événement <span class="mono">RendezVousAnnule</span> et libère le créneau (creneauActifId = null).</p>
+</section>
+
+<!-- PAGE 10 RABBIT -->
+<section class="page">
+  <h2>9. Notifications asynchrones avec RabbitMQ</h2>
+  <h3>9.1 Configuration commune</h3>
+  <ul>
+    <li>File <strong>durable</strong> <span class="mono">santeplus.notifications</span> : les messages survivent à un redémarrage de RabbitMQ.</li>
+    <li>Convertisseur <strong>JSON</strong> (<span class="mono">Jackson2JsonMessageConverter</span>) des deux côtés : producteur et consommateur.</li>
+    <li>Chaque événement contient un <span class="mono">eventId</span> unique (UUID), le <span class="mono">type</span>, le patient, le rendez-vous et le créneau.</li>
+  </ul>
+  <h3>9.2 Consommation et idempotence</h3>
+  <p>Le service Notifications garde en mémoire les <span class="mono">eventId</span> déjà traités (<span class="mono">ConcurrentHashMap.newKeySet()</span>). Si le même événement arrive deux fois, le second est ignoré.</p>
+  <div class="callout warn"><strong>Limite connue :</strong> cette mémoire est perdue au redémarrage. Avant une démonstration finale, il faudrait persister les identifiants traités en base.</div>
+  <h3>9.3 Ce que l'on voit dans la console RabbitMQ</h3>
+  <ul>
+    <li>File <span class="mono">santeplus.notifications</span>, type <span class="mono">classic</span>, marquée <span class="mono">D</span> (durable), état <span class="mono">running</span>.</li>
+    <li>Colonnes publish / deliver / ack : après une réservation réussie, on compte 1 / 1 / 1.</li>
+    <li>« Total 0 » après traitement = le message a bien été consommé et acquitté, il n'est pas perdu.</li>
+    <li>Si Notifications est arrêté, le message reste en attente dans la file et sera traité au redémarrage.</li>
+  </ul>
+  <p class="small">Console web : <span class="mono">http://127.0.0.1:15672</span> (guest / guest). Conteneur Docker : <span class="mono">santeplus-rabbitmq</span> (image <span class="mono">rabbitmq:3-management</span>, ports 5672 et 15672).</p>
+</section>
+
+<!-- PAGE 11 COMPOSITE + DEMARRAGE -->
+<section class="page">
+  <h2>10. Service composite et tableau de bord</h2>
+  <p>Le service <span class="mono">composite-service</span> (8085) agrège trois sources en un appel :</p>
+  <ul>
+    <li><span class="mono">GET /patients/{id}</span> sur le service Patients ;</li>
+    <li><span class="mono">GET /rendez-vous/patient/{id}</span> sur le service Rendez-vous ;</li>
+    <li><span class="mono">GET /praticiens</span> sur le service Praticiens.</li>
+  </ul>
+  <p>URL publique : <span class="mono">GET http://localhost:8080/api/dashboard/{patientId}</span>.</p>
+  <div class="callout"><strong>Précision honnête :</strong> l'écran actuel « Tableau de bord » de l'interface charge les 4 listes séparément (patients, praticiens, créneaux, rendez-vous) pour alimenter ses compteurs. Le service composite existe, est routé et démarre avec les autres services, mais l'interface ne l'appelle pas encore.</div>
+
+  <h2 style="margin-top:22px;">11. Démarrage en un clic</h2>
+  <table>
+    <tr><th>Fichier</th><th>Rôle</th></tr>
+    <tr><td><span class="mono">Demarrer-SantePlus.cmd</span></td><td>Bouton de démarrage (double-clic)</td></tr>
+    <tr><td><span class="mono">Arreter-SantePlus.cmd</span></td><td>Bouton d'arrêt des services et du site (Docker/RabbitMQ restent ouverts)</td></tr>
+    <tr><td><span class="mono">demarrer.ps1</span></td><td>Script principal, en 5 étapes</td></tr>
+  </table>
+  <ol>
+    <li><strong>Docker</strong> : ouvre Docker Desktop si nécessaire et attend le moteur.</li>
+    <li><strong>RabbitMQ</strong> : démarre le conteneur <span class="mono">santeplus-rabbitmq</span> et attend sa console.</li>
+    <li><strong>Compilation</strong> : seulement si un jar manque (<span class="mono">mvn -DskipTests package</span>).</li>
+    <li><strong>7 services Java</strong> : dans l'ordre Eureka d'abord, puis les services métier, puis la passerelle. Journaux dans <span class="mono">journaux/</span>.</li>
+    <li><strong>4b. Vérification passerelle</strong> : attend <span class="mono">/api/patients</span> en HTTP 200 (évite l'erreur 503 à l'ouverture).</li>
+    <li><strong>Site web</strong> : Angular sur 4200, puis ouverture du navigateur.</li>
+  </ol>
+</section>
+
+<!-- PAGE 12 CORRECTIONS -->
+<section class="page">
+  <h2>12. Erreurs corrigées pendant le développement</h2>
+  <table>
+    <tr><th>Problème</th><th>Cause</th><th>Correction</th></tr>
+    <tr><td>Eureka ne démarre pas en jar</td><td>Pas de <span class="mono">spring-boot-maven-plugin</span> dans <span class="mono">eureka-server/pom.xml</span></td><td>Ajout du plugin et reconstruction du jar exécutable</td></tr>
+    <tr><td>Messages RabbitMQ non lus</td><td>Formats différents des deux côtés</td><td>JSON (<span class="mono">Jackson2JsonMessageConverter</span>) producteur et consommateur, file durable</td></tr>
+    <tr><td>Page RabbitMQ « impossible à ouvrir »</td><td><span class="mono">localhost</span> = IPv6 (::1) sur ce PC, Docker écoute en IPv4</td><td>Utiliser <span class="mono">http://127.0.0.1:15672</span></td></tr>
+    <tr><td>Tableau de bord en erreur 503, compteurs à 0</td><td>Le navigateur s'ouvrait avant l'enregistrement Eureka</td><td>Étape 4b : attendre <span class="mono">/api/patients</span> → 200 avant d'ouvrir la page</td></tr>
+    <tr><td>Service composite absent au démarrage</td><td>Le script ne lançait que 6 services</td><td>Ajout de <span class="mono">composite-service</span> (8085) : 7 services au total</td></tr>
+    <tr><td>Bloc « État des services » gênant</td><td>Affichage technique dans la barre latérale</td><td>Retiré de <span class="mono">main.ts</span> à la demande de l'utilisateur</td></tr>
+  </table>
+  <h3>Vérifications effectuées</h3>
+  <ul>
+    <li>Démarrage à froid complet par le script : 7 services + site + RabbitMQ.</li>
+    <li>Réservation test : HTTP 201, rendez-vous RDV-1 en <strong>CONFIRME</strong>, compteurs RabbitMQ publish/deliver/ack = 1/1/1.</li>
+    <li>Rechargement de la page : plus de bande rouge, compteurs 1/1/1/1, RDV-1 visible.</li>
+    <li>Compilation Maven et compilation Angular réussies pendant le développement.</li>
+  </ul>
+</section>
+
+<!-- PAGE 13 LIMITES -->
+<section class="page">
+  <h2>13. Limites avant une version de production</h2>
+  <ul>
+    <li><strong>Sécurité :</strong> ajouter l'authentification et les rôles (secrétariat / patient) dans la passerelle ; restreindre chaque patient à ses propres données.</li>
+    <li><strong>Notifications réelles :</strong> brancher Firebase Admin SDK / FCM ; aujourd'hui la notification est simulée dans le journal. Persister les <span class="mono">eventId</span> traités pour une idempotence durable.</li>
+    <li><strong>Données de démonstration :</strong> jeu de départ propre (2 patients, 2 praticiens, 3 créneaux) ou seed au premier démarrage.</li>
+    <li><strong>Qualité :</strong> tests automatisés, validation des entrées, erreurs centralisées, filtres par période/statut.</li>
+    <li><strong>Interface :</strong> vrai espace patient, historique des notifications via une API REST du service Notifications.</li>
+    <li><strong>Exploitation :</strong> profils de configuration par environnement, supervision, et conteneurisation complète des services Java (aujourd'hui seul RabbitMQ est en conteneur).</li>
+  </ul>
+
+  <h2 style="margin-top:20px;">14. Conclusion</h2>
+  <p>SantéPlus implémente une architecture microservices complète et fonctionnelle en local : un annuaire Eureka, une passerelle unique, cinq services métier/composite, une file RabbitMQ durable, des bases H2 séparées et une interface Angular reliée au backend.</p>
+  <p>Le point fort du projet est le flux de réservation de bout en bout : vérification du patient et du créneau, protection contre les doubles réservations (HTTP 409), événement asynchrone, notification consommée et acquittée — le tout lançable d'un seul clic.</p>
+  <div class="callout ok"><strong>Adresses à retenir</strong><br>
+  Site : <span class="mono">http://localhost:4200</span> · Passerelle : <span class="mono">http://127.0.0.1:8080/api/...</span><br>
+  Eureka : <span class="mono">http://127.0.0.1:8761</span> · RabbitMQ : <span class="mono">http://127.0.0.1:15672</span> (guest / guest)<br>
+  Journaux : <span class="mono">SantePlus-Microservices/journaux/</span></div>
+  <p class="footer-note">Document généré le 10 décembre 2026 à partir du code du projet SantéPlus-Microservices. Données fictives utilisées pour les exemples.</p>
+</section>
+
+</body>
+</html>
